@@ -1,0 +1,51 @@
+bundle:
+  name: national-beer-day
+
+workspace:
+  host: https://<your-workspace>.cloud.databricks.com
+  root_path: /Workspace/Users/<your-user>/.bundles/${bundle.name}/${bundle.target}
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog name
+    default: main
+  schema:
+    description: Schema for all bronze/silver tables
+    default: beer_demo
+  volume:
+    description: UC Volume name for raw file landing
+    default: raw_landing
+  census_api_key:
+    description: Census API key (optional, set via BUNDLE_VAR_census_api_key)
+    default: "<your-key-here>"
+  noaa_token:
+    description: NOAA CDO token (optional, set via BUNDLE_VAR_noaa_token)
+    default: "<your-token-here>"
+  api_data_gov_key:
+    description: api.data.gov key (optional, set via BUNDLE_VAR_api_data_gov_key)
+    default: "<your-key-here>"
+  openbrewery_snapshot_url:
+    description: URL for the Open Brewery DB CSV snapshot
+    default: "https://raw.githubusercontent.com/openbrewerydb/openbrewerydb/master/breweries.csv"
+  run_census:
+    description: Whether to run Census API ingest (true/false)
+    default: "true"
+  run_noaa:
+    description: Whether to run NOAA CDO ingest (true/false)
+    default: "true"
+  genie_title:
+    description: Title for the Genie space
+    default: "National Beer Day Explorer"
+  warehouse_id:
+    description: SQL Warehouse ID for Genie space (blank = auto-detect)
+    default: ""
+
+targets:
+  dev:
+    default: true
+  prod:
+    variables:
+      catalog: main

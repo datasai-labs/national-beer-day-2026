@@ -1,0 +1,108 @@
+resources:
+  jobs:
+    beer_day_ingestion:
+      name: ${bundle.name}-${bundle.target}-ingestion
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+            dependencies:
+              - beautifulsoup4
+              - lxml
+              - openpyxl
+      tasks:
+        - task_key: setup
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/00_config_and_helpers.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume: ${var.volume}
+
+        - task_key: ingest_public
+          depends_on:
+            - task_key: setup
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/01_ingest_public_sources.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume: ${var.volume}
+              openbrewery_snapshot_url: ${var.openbrewery_snapshot_url}
+
+        - task_key: ingest_optional
+          depends_on:
+            - task_key: ingest_public
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/02_ingest_optional_api_sources.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume: ${var.volume}
+              run_census: ${var.run_census}
+              run_noaa: ${var.run_noaa}
+              census_api_key: ${var.census_api_key}
+              noaa_token: ${var.noaa_token}
+              api_data_gov_key: ${var.api_data_gov_key}
+
+        - task_key: ingest_noaa_climate
+          depends_on:
+            - task_key: ingest_optional
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/02b_ingest_noaa_climate.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume: ${var.volume}
+              run_noaa: ${var.run_noaa}
+              noaa_token: ${var.noaa_token}
+
+        - task_key: process_silver
+          depends_on:
+            - task_key: ingest_noaa_climate
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/03_process_to_silver.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume: ${var.volume}
+              run_census: ${var.run_census}
+
+        - task_key: build_gold
+          depends_on:
+            - task_key: process_silver
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/04_build_gold_views.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+
+        - task_key: validate
+          depends_on:
+            - task_key: build_gold
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/99_validate.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              run_census: ${var.run_census}
+              run_noaa: ${var.run_noaa}
+
+        - task_key: deploy_genie
+          depends_on:
+            - task_key: validate
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/05_deploy_genie_space.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              genie_title: ${var.genie_title}
+              warehouse_id: ${var.warehouse_id}

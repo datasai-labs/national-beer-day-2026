@@ -1,0 +1,8 @@
+{
+  "name": "national-beer-day",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "echo 'Frontend pre-built; dist included in deployment'"
+  }
+}

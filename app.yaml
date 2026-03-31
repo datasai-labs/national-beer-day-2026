@@ -1,0 +1,22 @@
+name: national-beer-day-app
+type: web
+runtime: python3.10
+command:
+  [
+    "sh",
+    "-c",
+    "exec uvicorn backend.app:app --host 0.0.0.0 --port ${DATABRICKS_APP_PORT} --lifespan off",
+  ]
+env:
+  - name: APP_ENV
+    value: "prod"
+  - name: LOG_LEVEL
+    value: "INFO"
+  - name: DATABRICKS_SQL_WAREHOUSE_HTTP_PATH
+    valueFrom: sql-warehouse
+  - name: DATABRICKS_CATALOG
+    value: "main"
+  - name: DATABRICKS_SCHEMA
+    value: "beer_demo"
+resources:
+  sql-warehouse: "<YOUR_WAREHOUSE_ID>"
